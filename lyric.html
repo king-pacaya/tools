@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="shortcut icon" href="favicon.svg" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+  <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    * { font-family: 'Montserrat', sans-serif; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    body { background-color: #0D0D0D; height: 100vh; margin: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+    
+    .app-container { 
+      background: #FFFFFF; border-radius: 1.5rem; width: 100%; max-width: 1200px; height: 85vh; 
+      display: grid; grid-template-columns: 350px 1fr; overflow: hidden; box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.7); 
+    }
+
+    .sidebar { background: #F8FAFC; border-right: 2px solid #E2E8F0; display: flex; flex-direction: column; padding: 2rem; align-items: center; }
+    
+    /* Dynamic Island Corregida */
+    .dynamic-island {
+      width: 160px; height: 160px; background: #0D0D0D; border-radius: 2.5rem;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: white; cursor: pointer; overflow: hidden; position: relative; padding: 1.5rem;
+      border: 4px solid transparent;
+    }
+    .dynamic-island:hover { border-color: #333; }
+    .dynamic-island.expanded { width: 100%; height: auto; min-height: 220px; border-radius: 1.5rem; cursor: default; }
+    .dynamic-island.expanded:hover { border-color: transparent; }
+
+    /* Animaciones */
+    @keyframes rowFlash {
+      0% { background-color: rgba(34, 197, 94, 0.2); border-left-color: #22C55E; }
+      100% { background-color: transparent; border-left-color: #0D0D0D; }
+    }
+    .flash-active { animation: rowFlash 0.6s ease-out; }
+    .text-flash { color: #22C55E !important; font-weight: 800; }
+
+    /* Progress Bar Gris */
+    input[type="range"] { -webkit-appearance: none; height: 4px; background: #333; border-radius: 10px; width: 100%; cursor: pointer; margin-top: 12px; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: #A1A1AA; border-radius: 50%; }
+
+    .workspace { display: flex; flex-direction: column; overflow: hidden; }
+    .scroll-area { flex: 1; overflow-y: auto; padding: 2rem; }
+    .tab-btn { padding: 1rem; font-weight: 800; text-transform: uppercase; flex: 1; border-bottom: 4px solid transparent; color: #94A3B8; }
+    .tab-active { border-bottom-color: #0D0D0D; background: #FFFFFF; color: #0D0D0D; }
+
+    .sync-line { border-left: 4px solid transparent; }
+    .sync-line:hover { background-color: #F1F5F9; }
+    .sync-line.has-time { border-left-color: #0D0D0D; }
+
+    .action-icon { color: #666; font-size: 14px; cursor: pointer; transition: color 0.2s; }
+    .action-icon:hover { color: #FFF; }
+
+    .hidden-btn { opacity: 0; pointer-events: none; transform: translateY(10px); }
+    .show-btn { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #0D0D0D; border-radius: 10px; }
+  </style>
+
+  <title>Lyric Sync | Island Pro</title>
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="sidebar">
+      <h1 class="text-xl font-extrabold italic mb-10 uppercase tracking-tighter self-start">Lyric <span class="text-gray-400">Sync</span></h1>
+      
+      <div id="islandPlayer" class="dynamic-island group" onclick="handleIslandClick(event)">
+        <input id="audioInput" type="file" accept="audio/*" class="hidden" onchange="handleFileLoad(this)" />
+        
+        <div id="uploadState" class="text-center pointer-events-none">
+          <i class="fa-solid fa-plus text-3xl mb-2"></i>
+          <p class="text-[10px] font-black uppercase tracking-widest">Subir MP3</p>
+        </div>
+
+        <div id="playerState" class="hidden w-full h-full flex flex-col justify-center">
+          <div class="text-center mb-4">
+            <p id="songName" class="text-[12px] font-extrabold uppercase tracking-tight truncate px-2 text-white mb-2"></p>
+            <div class="flex justify-center gap-4 border-t border-gray-800 pt-3">
+              <i class="fa-solid fa-copy action-icon" onclick="copyTitleName()" title="Copiar nombre"></i>
+              <i class="fa-solid fa-magnifying-glass action-icon" onclick="searchYTMusic()" title="YouTube Music"></i>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <button id="mainPlayBtn" class="w-10 h-10 bg-white text-black rounded-full flex items-center justify-center hover:scale-105 active:scale-95 transition">
+              <i class="fa-solid fa-play" id="mainPlayIcon"></i>
+            </button>
+            <div class="flex-1">
+              <div class="flex justify-between text-[8px] font-black text-gray-500 uppercase mb-1">
+                <span id="curTime">00:00.00</span>
+                <span id="totTime">00:00.00</span>
+              </div>
+              <input type="range" id="mainProgress" value="0" step="0.01">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-auto w-full">
+        <button id="exportBtn" class="hidden-btn w-full bg-black text-white py-4 rounded-xl font-black text-sm uppercase tracking-tighter hover:bg-gray-800 flex items-center justify-center gap-2">
+          <i class="fa-solid fa-file-export"></i> Exportar .txt
+        </button>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <div class="flex border-b shrink-0">
+        <button id="tab1" class="tab-btn tab-active">Editor</button>
+        <button id="tab2" class="tab-btn">Sincronizar</button>
+      </div>
+
+      <div class="scroll-area">
+        <div id="view1" class="h-full">
+          <textarea id="lyricBox" class="w-full h-full p-6 border-2 border-gray-100 rounded-2xl focus:outline-none focus:border-black resize-none text-sm font-medium leading-loose" placeholder="Pega la letra aquí..."></textarea>
+        </div>
+        <div id="view2" class="hidden space-y-2"></div>
+      </div>
+
+      <div id="saveBar" class="hidden p-4 border-t bg-gray-50 flex justify-center">
+        <button id="applySync" class="bg-black text-white font-black py-2 px-10 rounded-lg text-xs uppercase hover:scale-105">Actualizar Editor</button>
+      </div>
+    </main>
+  </div>
+
+  <audio id="audioEngine"></audio>
+
+  <script>
+    const engine = document.getElementById('audioEngine');
+    const lyricBox = document.getElementById('lyricBox');
+    const island = document.getElementById('islandPlayer');
+    const exportBtn = document.getElementById('exportBtn');
+    let lyricsData = [];
+    let isFileLoaded = false;
+
+    // --- MANEJO DE CLIC EN LA ISLA ---
+    function handleIslandClick(e) {
+      if (!isFileLoaded) {
+        document.getElementById('audioInput').click();
+      }
+    }
+
+    function handleFileLoad(input) {
+      const file = input.files[0];
+      if (file) {
+        engine.src = URL.createObjectURL(file);
+        document.getElementById('songName').innerText = file.name.replace(/\.[^/.]+$/, "");
+        
+        isFileLoaded = true;
+        island.classList.add('expanded');
+        document.getElementById('uploadState').classList.add('hidden');
+        document.getElementById('playerState').classList.remove('hidden');
+
+        engine.onloadedmetadata = () => {
+          document.getElementById('totTime').innerText = format(engine.duration);
+        };
+      }
+    }
+
+    // --- BOTONES DE LA ISLA ---
+    function copyTitleName() {
+      const name = document.getElementById('songName').innerText;
+      navigator.clipboard.writeText(name);
+      alert("Nombre copiado");
+    }
+
+    function searchYTMusic() {
+      const name = document.getElementById('songName').innerText;
+      window.open(`https://music.youtube.com/search?q=${encodeURIComponent(name)}`, '_blank');
+    }
+
+    // --- CONTROLES DE AUDIO ---
+    const mainPlay = document.getElementById('mainPlayBtn');
+    mainPlay.onclick = (e) => {
+      e.stopPropagation();
+      if (engine.paused) { engine.play(); updateIcon(true); }
+      else { engine.pause(); updateIcon(false); }
+    };
+
+    function updateIcon(playing) {
+      document.getElementById('mainPlayIcon').className = playing ? "fa-solid fa-pause" : "fa-solid fa-play";
+    }
+
+    const progress = document.getElementById('mainProgress');
+    progress.oninput = () => { if(engine.duration) engine.currentTime = (progress.value / 100) * engine.duration; };
+    progress.onclick = (e) => e.stopPropagation();
+
+    engine.ontimeupdate = () => {
+      if (!engine.duration) return;
+      progress.value = (engine.currentTime / engine.duration) * 100;
+      document.getElementById('curTime').innerText = format(engine.currentTime);
+    };
+
+    // --- EXPORTAR ---
+    lyricBox.oninput = () => {
+      if (lyricBox.value.trim().length > 0) exportBtn.classList.replace('hidden-btn', 'show-btn');
+      else exportBtn.classList.replace('show-btn', 'hidden-btn');
+    };
+
+    // --- TABS Y SINCRONIZACIÓN ---
+    const t1 = document.getElementById('tab1'), t2 = document.getElementById('tab2');
+    const v1 = document.getElementById('view1'), v2 = document.getElementById('view2'), bar = document.getElementById('saveBar');
+
+    t1.onclick = () => {
+      v1.classList.remove('hidden'); v2.classList.add('hidden'); bar.classList.add('hidden');
+      t1.classList.add('tab-active'); t2.classList.remove('tab-active');
+    };
+
+    t2.onclick = () => {
+      const txt = lyricBox.value.trim();
+      if (!txt || !engine.src) return alert("Kraut, falta audio o letra.");
+      v1.classList.add('hidden'); v2.classList.remove('hidden'); bar.classList.remove('hidden');
+      t2.classList.add('tab-active'); t1.classList.remove('tab-active');
+      renderLines(txt);
+    };
+
+    function renderLines(text) {
+      const area = document.getElementById('view2');
+      area.innerHTML = '';
+      lyricsData = text.split('\n').filter(l => l.trim()).map(l => ({
+        time: l.match(/^\[(.*?)\]/) ? l.match(/^\[(.*?)\]/)[1] : null,
+        text: l.replace(/^\[.*?\]/, '').trim()
+      }));
+
+      lyricsData.forEach((line, i) => {
+        const div = document.createElement('div');
+        div.className = `sync-line flex items-center p-4 rounded-xl cursor-pointer ${line.time ? 'has-time' : ''}`;
+        
+        div.innerHTML = `
+          <button class="w-8 h-8 rounded-lg flex items-center justify-center mr-4 play-row ${line.time ? 'bg-black text-white' : 'text-gray-200 bg-gray-50'}" title="Play">
+            <i class="fa-solid fa-play text-[10px]"></i>
+          </button>
+          <p class="font-bold text-sm flex-1 text-gray-800">${line.text}</p>
+          <p class="text-[10px] font-black text-gray-400 stamp ml-4 w-20 text-right">${line.time || '--:--.--'}</p>
+        `;
+
+        const stamp = div.querySelector('.stamp');
+
+        div.onclick = (e) => {
+          if (e.target.closest('.play-row')) return;
+          const now = format(engine.currentTime);
+          line.time = now;
+          stamp.innerText = now;
+          
+          div.classList.remove('flash-active');
+          stamp.classList.remove('text-flash');
+          void div.offsetWidth;
+          div.classList.add('flash-active');
+          stamp.classList.add('text-flash');
+          
+          div.classList.add('has-time');
+          div.querySelector('.play-row').className = "w-8 h-8 rounded-lg flex items-center justify-center mr-4 play-row bg-black text-white";
+        };
+
+        div.querySelector('.play-row').onclick = (e) => {
+          e.stopPropagation();
+          if (line.time) {
+            const p = line.time.split(':');
+            engine.currentTime = parseInt(p[0]) * 60 + parseFloat(p[1]);
+            engine.play();
+            updateIcon(true);
+          }
+        };
+        area.appendChild(div);
+      });
+    }
+
+    function format(s) {
+      const m = Math.floor(s/60), sec = Math.floor(s%60), ms = Math.floor((s%1)*100);
+      return `${m.toString().padStart(2,'0')}:${sec.toString().padStart(2,'0')}.${ms.toString().padStart(2,'0')}`;
+    }
+
+    document.getElementById('applySync').onclick = () => {
+      lyricBox.value = lyricsData.map(l => `[${l.time || '00:00.00'}]${l.text}`).join('\n');
+      t1.click();
+    };
+
+    exportBtn.onclick = () => {
+      const blob = new Blob([lyricBox.value], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${document.getElementById('songName').innerText}.txt`;
+      a.click();
+    };
+  </script>
+</body>
+</html>

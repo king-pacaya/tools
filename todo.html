@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="shortcut icon" href="favicon.svg">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+  <title>ProTask</title>
+  <style>
+    * { font-family: 'Montserrat', sans-serif; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+    body { background-color: #0D0D0D; color: #F2F2F2; min-height: 100vh; margin: 0; overflow: hidden; }
+    
+    .main-container { background: #FFFFFF; color: #0D0D0D; width: 100%; height: 100vh; display: grid; grid-template-columns: 1fr; overflow: hidden; }
+
+    @media (min-width: 768px) {
+      .main-container { grid-template-columns: 350px 1fr; }
+      .sidebar { border-right: 2px solid #E2E8F0; }
+    }
+
+    .sidebar { background: #F8FAFC; padding: 2rem; display: flex; flex-direction: column; height: 100vh; overflow-y: auto; }
+    .workspace { padding: 1.5rem; background: #FFFFFF; height: 100vh; overflow-y: auto; position: relative; }
+
+    .input-field { border: 2px solid #E2E8F0; border-radius: 0.8rem; padding: 0.8rem; width: 100%; font-weight: 600; font-size: 0.9rem; background: white; color: #0D0D0D; }
+    .input-field:focus { border-color: #2563EB; outline: none; }
+
+    .btn-primary { background: #0D0D0D; color: white; padding: 0.8rem; border-radius: 0.8rem; font-weight: 800; text-transform: uppercase; width: 100%; cursor: pointer; border: none; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-primary:hover { background: #2563EB; }
+
+    .section-title { font-size: 0.65rem; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; color: #94A3B8; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 10px; }
+    .section-title::after { content: ""; flex: 1; height: 1px; background: #F1F5F9; }
+
+    .task-card { background: #FFFFFF; border: 1px solid #F1F5F9; padding: 0.8rem; border-radius: 1rem; display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 0.6rem; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+    .task-card.completed { opacity: 0.4; filter: grayscale(1); background: #F9FAFB; }
+    .task-card.completed p { text-decoration: line-through; color: #9CA3AF; }
+
+    .type-select { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; border: none; background: #F1F5F9; padding: 0.2rem 0.4rem; border-radius: 0.4rem; cursor: pointer; color: #64748B; }
+    .check-btn { width: 22px; height: 22px; border: 2px solid #E2E8F0; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .check-btn.done { background: #2563EB; border-color: #2563EB; color: white; }
+
+    /* FAB Mobile */
+    .fab { position: fixed; bottom: 2rem; right: 2rem; width: 60px; height: 60px; background: #2563EB; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 10px 25px rgba(37, 99, 235, 0.4); cursor: pointer; z-index: 40; border: none; }
+    
+    /* Modales */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 1rem; }
+    .modal-content { background: white; color: #0D0D0D; padding: 2rem; border-radius: 1.5rem; width: 100%; max-width: 450px; position: relative; }
+    .modal-overlay.active { display: flex; }
+
+    /* Toolbar de Acciones */
+    .action-toolbar { position: absolute; top: 1.2rem; right: 1.2rem; display: flex; gap: 0.6rem; z-index: 30; }
+    .toolbar-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .action-icon-btn { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; background: #F8FAFC; border: 1px solid #E2E8F0; color: #94A3B8; border-radius: 0.8rem; cursor: pointer; font-size: 1rem; }
+    .action-icon-btn:hover { color: #2563EB; border-color: #2563EB; background: #EFF6FF; }
+    .toolbar-label { font-size: 8px; font-weight: 800; text-transform: uppercase; color: #CBD5E1; }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+  <div class="main-container">
+    <aside class="sidebar hidden md:flex">
+      <h1 class="text-2xl font-black italic mb-10 tracking-tighter">PRO<span class="text-blue-600">TASK</span></h1>
+      <form id="desktopForm" class="space-y-4">
+        <div>
+          <label class="text-[10px] font-black text-gray-400 uppercase mb-2 block">Nueva Tarea</label>
+          <input type="text" class="task-input input-field" placeholder="¿Qué sigue?" required autocomplete="off">
+        </div>
+        <button type="submit" class="btn-primary">Añadir</button>
+      </form>
+    </aside>
+
+    <main class="workspace">
+      <div class="action-toolbar">
+        <div class="toolbar-item">
+          <button class="action-icon-btn" onclick="copyJSON()" id="copyBtn" title="Copiar"><i class="fas fa-copy"></i></button>
+          <span class="toolbar-label">copiar</span>
+        </div>
+        <div class="toolbar-item">
+          <button class="action-icon-btn" onclick="openInputModal('paste')" title="Pegar"><i class="fas fa-paste"></i></button>
+          <span class="toolbar-label">pegar</span>
+        </div>
+        <div class="toolbar-item">
+          <button class="action-icon-btn" onclick="document.getElementById('importFile').click()" title="Subir"><i class="fas fa-file-import"></i></button>
+          <span class="toolbar-label">subir</span>
+        </div>
+        <div class="toolbar-item">
+          <button class="action-icon-btn" onclick="exportJSON()" title="Bajar"><i class="fas fa-download"></i></button>
+          <span class="toolbar-label">bajar</span>
+        </div>
+        <div class="toolbar-item">
+          <button class="action-icon-btn" onclick="toggleFullscreen()" title="Pantalla Completa"><i class="fas fa-expand" id="screenIcon"></i></button>
+        </div>
+        <input type="file" id="importFile" class="hidden" accept=".json" onchange="importJSON(event)">
+      </div>
+
+      <div class="max-w-4xl mx-auto pt-20">
+        <div class="mb-10"><h2 class="section-title">Diarios</h2><div id="dailyList" class="min-h-[20px]"></div></div>
+        <div class="mb-10"><h2 class="section-title">Pendientes</h2><div id="adhocList" class="min-h-[20px]"></div></div>
+        <div><h2 class="section-title">Programados</h2><div id="intervalList" class="min-h-[20px]"></div></div>
+      </div>
+    </main>
+  </div>
+
+  <button class="fab md:hidden" onclick="openModal('addTaskModal')"><i class="fas fa-plus"></i></button>
+
+  <div id="inputModal" class="modal-overlay" onclick="handleOutsideClick(event, 'inputModal')">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <h3 class="font-black text-xl mb-4" id="inputModalTitle">Título</h3>
+      <textarea id="modalTextarea" class="input-field w-full h-32 mb-4" placeholder="Pega o escribe aquí..."></textarea>
+      <div class="flex gap-2">
+        <button onclick="submitInputModal()" class="btn-primary flex-1">Confirmar</button>
+        <button onclick="closeModal('inputModal')" class="btn-primary !bg-gray-100 !text-gray-400 flex-1">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="addTaskModal" class="modal-overlay" onclick="handleOutsideClick(event, 'addTaskModal')">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <h3 class="font-black text-xl mb-6">¿Qué sigue?</h3>
+      <form id="mobileForm" class="space-y-4">
+        <input type="text" class="task-input input-field" placeholder="Escribe tu tarea..." required autocomplete="off">
+        <button type="submit" class="btn-primary">Añadir Tarea</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let tasks = JSON.parse(localStorage.getItem('proTaskData')) || [];
+    let currentEditId = null;
+    let modalMode = ''; 
+
+    function addTask(e) {
+      e.preventDefault();
+      const input = e.target.querySelector('.task-input');
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({ id: Date.now(), text, type: 'ad-hoc', createdAt: Date.now(), interval: 1, lastCompleted: null, completed: false });
+      saveAndRender();
+      input.value = '';
+      if (e.target.id === 'mobileForm') closeModal('addTaskModal');
+    }
+
+    document.getElementById('desktopForm').addEventListener('submit', addTask);
+    document.getElementById('mobileForm').addEventListener('submit', addTask);
+
+    function openInputModal(mode, id = null) {
+      modalMode = mode;
+      currentEditId = id;
+      const title = document.getElementById('inputModalTitle');
+      const area = document.getElementById('modalTextarea');
+      area.value = (mode === 'edit') ? tasks.find(t => t.id === id).text : '';
+      title.innerText = (mode === 'edit') ? 'Editar Tarea' : 'Pegar JSON';
+      openModal('inputModal');
+    }
+
+    function submitInputModal() {
+      const val = document.getElementById('modalTextarea').value.trim();
+      if (!val) return;
+      if (modalMode === 'edit') {
+        tasks = tasks.map(t => t.id === currentEditId ? { ...t, text: val } : t);
+      } else if (modalMode === 'paste') {
+        try { const imported = JSON.parse(val); if (Array.isArray(imported)) tasks = imported; } catch (e) { return; }
+      }
+      saveAndRender();
+      closeModal('inputModal');
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed, lastCompleted: !t.completed ? Date.now() : t.lastCompleted } : t);
+      saveAndRender();
+    }
+
+    function deleteTask(id) { tasks = tasks.filter(t => t.id !== id); saveAndRender(); }
+
+    function renderTasks() {
+      const conts = { daily: 'dailyList', 'ad-hoc': 'adhocList', interval: 'intervalList' };
+      Object.values(conts).forEach(id => document.getElementById(id).innerHTML = '');
+      tasks.forEach(t => {
+        const diff = Math.floor(Math.abs(Date.now() - t.createdAt) / 86400000);
+        const age = diff === 0 ? null : (diff === 1 ? "Ayer" : `Hace ${diff} días`);
+        const card = document.createElement('div');
+        card.className = `task-card ${t.completed ? 'completed' : ''}`;
+        card.dataset.id = t.id;
+        card.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="check-btn ${t.completed ? 'done' : ''}" onclick="toggleTask(${t.id})">${t.completed ? '<i class="fas fa-check text-[10px]"></i>' : ''}</div>
+            <div class="flex-1"><p class="font-bold text-sm text-gray-800">${t.text}</p>${age && !t.completed ? `<span class="text-[9px] font-black text-red-400 uppercase">${age}</span>` : ''}</div>
+            <div class="flex gap-3">
+              <i class="fas fa-pen text-gray-300 hover:text-blue-500 cursor-pointer text-xs" onclick="openInputModal('edit', ${t.id})"></i>
+              <i class="fas fa-trash text-gray-200 hover:text-red-500 cursor-pointer text-xs" onclick="deleteTask(${t.id})"></i>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-2 pt-2 border-t border-gray-50">
+            <select class="type-select" onchange="tasks=tasks.map(x=>x.id===${t.id}?{...x,type:this.value}:x);saveAndRender()">
+              <option value="ad-hoc" ${t.type === 'ad-hoc' ? 'selected' : ''}>Nota</option>
+              <option value="daily" ${t.type === 'daily' ? 'selected' : ''}>Diario</option>
+              <option value="interval" ${t.type === 'interval' ? 'selected' : ''}>Programado</option>
+            </select>
+            ${t.type === 'interval' ? `<input type="number" value="${t.interval}" class="w-8 text-[10px] font-bold border-b text-center" onchange="tasks=tasks.map(x=>x.id===${t.id}?{...x,interval:parseInt(this.value)||1}:x);saveAndRender()">` : ''}
+          </div>
+        `;
+        document.getElementById(conts[t.type]).appendChild(card);
+      });
+      initSortable();
+    }
+
+    function initSortable() {
+      ['dailyList', 'adhocList', 'intervalList'].forEach(id => {
+        new Sortable(document.getElementById(id), { animation: 150, onEnd: () => {
+          const newOrder = [];
+          document.querySelectorAll('.task-card').forEach(el => {
+            const task = tasks.find(t => t.id == el.dataset.id);
+            if(task) newOrder.push(task);
+          });
+          tasks = [...newOrder, ...tasks.filter(t => !newOrder.find(n => n.id === t.id))];
+          localStorage.setItem('proTaskData', JSON.stringify(tasks));
+        }});
+      });
+    }
+
+    function copyJSON() {
+      navigator.clipboard.writeText(JSON.stringify(tasks, null, 2));
+      const btn = document.getElementById('copyBtn');
+      const icon = btn.querySelector('i');
+      btn.style.borderColor = "#22C55E"; btn.style.color = "#22C55E";
+      icon.className = "fas fa-check";
+      setTimeout(() => { btn.style.borderColor = ""; btn.style.color = ""; icon.className = "fas fa-copy"; }, 2000);
+    }
+
+    function exportJSON() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(tasks, null, 2));
+      const a = document.createElement('a'); a.href = dataStr; a.download = `protask_backup_${Date.now()}.json`; a.click();
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => { try { tasks = JSON.parse(ev.target.result); saveAndRender(); } catch(err) {} };
+      reader.readAsText(file);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+    function handleOutsideClick(e, id) { if (e.target.id === id) closeModal(id); }
+
+    function toggleFullscreen() {
+      const icon = document.getElementById('screenIcon');
+      if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); icon.className = "fas fa-compress"; }
+      else { document.exitFullscreen(); icon.className = "fas fa-expand"; }
+    }
+
+    function saveAndRender() { localStorage.setItem('proTaskData', JSON.stringify(tasks)); renderTasks(); }
+    renderTasks();
+  </script>
+</body>
+</html>

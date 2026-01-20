@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="shortcut icon" href="favicon.svg">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Square Gen | Pro Edition</title>
+  <style>
+    * {
+      font-family: 'Montserrat', sans-serif;
+      transition: all 0.2s ease-in-out;
+    }
+    body {
+      background-color: #0D0D0D;
+      color: #F2F2F2;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .main-container {
+      background: #FFFFFF;
+      color: #0D0D0D;
+      border-radius: 1.5rem;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      width: 100%;
+      max-width: 1000px;
+      overflow: hidden;
+    }
+    .sidebar {
+      background: #F8FAFC;
+      border-right: 1px solid #E2E8F0;
+      padding: 2rem;
+    }
+    .preview-area {
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #FFFFFF;
+    }
+    .input-field {
+      border: 2px solid #CBD5E1;
+      border-radius: 0.6rem;
+      padding: 0.75rem;
+      width: 100%;
+      font-weight: 600;
+      background: white;
+    }
+    .input-field:focus {
+      border-color: #0D0D0D;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(13, 13, 13, 0.1);
+    }
+    .btn-generate {
+      background-color: #0D0D0D;
+      color: #F2F2F2;
+      width: 100%;
+      padding: 1.2rem;
+      border-radius: 0.6rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 1.5rem;
+      cursor: pointer;
+    }
+    .btn-generate:hover {
+      background-color: #2D2D2D;
+      transform: scale(1.02);
+    }
+    .preset-badge {
+      background: #E2E8F0;
+      padding: 0.5rem 0.8rem;
+      border-radius: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .preset-badge:hover {
+      background: #0D0D0D;
+      color: white;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 70vh;
+      border-radius: 0.4rem;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #64748B;
+      margin-bottom: 0.4rem;
+      display: block;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="main-container grid grid-cols-1 md:grid-cols-12">
+    
+    <div class="sidebar md:col-span-5 lg:col-span-4">
+      <h1 class="text-3xl font-extrabold mb-8 italic">SQUARE <span class="text-gray-400">GEN</span></h1>
+      
+      <div class="mb-8">
+        <label>Presets Populares</label>
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <div class="preset-badge" onclick="setPreset(1080, 1080, 'px')">Insta Post</div>
+          <div class="preset-badge" onclick="setPreset(1080, 1920, 'px')">Insta Story</div>
+          <div class="preset-badge" onclick="setPreset(1200, 630, 'px')">FB Post</div>
+          <div class="preset-badge" onclick="setPreset(820, 312, 'px')">FB Cover</div>
+          <div class="preset-badge" onclick="setPreset(1500, 500, 'px')">X Header</div>
+          <div class="preset-badge" onclick="setPreset(1920, 1080, 'px')">Full HD</div>
+        </div>
+      </div>
+
+      <form id="rectangleForm" class="space-y-5">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label for="width">Ancho</label>
+            <input type="number" id="width" step="any" placeholder="0.00" class="input-field" required />
+          </div>
+          <div>
+            <label for="height">Alto</label>
+            <input type="number" id="height" step="any" placeholder="0.00" class="input-field" required />
+          </div>
+        </div>
+
+        <div>
+          <label for="unit">Unidad</label>
+          <select id="unit" class="input-field">
+            <option value="px">Píxeles (px)</option>
+            <option value="cm">Centímetros (cm)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-generate">
+          <i class="fa-solid fa-rocket mr-2"></i> Generar
+        </button>
+      </form>
+    </div>
+
+    <div class="preview-area md:col-span-7 lg:col-span-8">
+      <div id="emptyState" class="text-center">
+        <div class="bg-gray-100 p-10 rounded-full mb-4 inline-block">
+          <i class="fa-solid fa-image text-4xl text-gray-300"></i>
+        </div>
+        <p class="text-gray-400 font-semibold">Configura las dimensiones y dale a generar</p>
+      </div>
+      
+      <canvas id="rectangleCanvas" class="hidden mb-6"></canvas>
+      
+      <button id="downloadBtn" class="hidden flex items-center gap-2 font-bold text-sm bg-blue-50 text-blue-600 px-6 py-2 rounded-full hover:bg-blue-100">
+        <i class="fa-solid fa-download"></i> Descargar Imagen
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    const form = document.getElementById('rectangleForm');
+    const canvas = document.getElementById('rectangleCanvas');
+    const ctx = canvas.getContext('2d');
+    const emptyState = document.getElementById('emptyState');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    // Función para los presets
+    function setPreset(w, h, u) {
+      document.getElementById('width').value = w;
+      document.getElementById('height').value = h;
+      document.getElementById('unit').value = u;
+      // Trigger automático para que Kraut no trabaje doble
+      generate();
+    }
+
+    function generate() {
+      const widthValue = parseFloat(document.getElementById('width').value);
+      const heightValue = parseFloat(document.getElementById('height').value);
+      const unit = document.getElementById('unit').value;
+      
+      if(!widthValue || !heightValue) return;
+
+      const factor = 37.7952755906; // 1cm a px
+      const wPx = (unit === 'cm') ? widthValue * factor : widthValue;
+      const hPx = (unit === 'cm') ? heightValue * factor : heightValue;
+
+      canvas.width = wPx;
+      canvas.height = hPx;
+      
+      // Dibujamos
+      ctx.fillStyle = "#0D0D0D";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // UI Updates
+      emptyState.classList.add('hidden');
+      canvas.classList.remove('hidden');
+      downloadBtn.classList.remove('hidden');
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      generate();
+      // Descarga inmediata si lo prefiere el King
+      download();
+    });
+
+    function download() {
+      const link = document.createElement('a');
+      link.download = `squaregen_${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    downloadBtn.addEventListener('click', download);
+  </script>
+</body>
+</html>

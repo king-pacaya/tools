@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Analyzer - Ratio & PX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+
+        .drop-zone {
+            border: 2px dashed #334155;
+            transition: all 0.3s ease;
+        }
+
+        .drop-zone.active {
+            border-color: #22c55e;
+            background-color: rgba(34, 197, 94, 0.1);
+        }
+
+        .result-card {
+            backdrop-filter: blur(10px);
+            background: rgba(30, 41, 59, 0.7);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 selection:bg-green-500 selection:text-white">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-2xl animate-fade-in">
+        
+        <!-- Header -->
+        <div class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-green-500 mb-2">Pixel & Ratio Analyzer</h1>
+            <p class="text-slate-400 text-sm">Sube, arrastra o pega (Ctrl+V)</p>
+        </div>
+
+        <!-- Upload Area -->
+        <div id="dropZone" class="drop-zone rounded-xl p-10 text-center cursor-pointer relative bg-slate-900 shadow-2xl">
+            <input type="file" id="fileInput" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept="image/*">
+            
+            <div id="uploadPrompt" class="transition-opacity duration-300">
+                <i class="fas fa-image text-5xl text-slate-600 mb-4"></i>
+                <h3 class="text-xl font-bold text-slate-200">Suelta tu imagen aquí</h3>
+                <p class="text-slate-500 mt-2 text-sm">O haz clic para explorar</p>
+                <div class="mt-4 inline-block bg-slate-800 rounded-lg px-4 py-2 text-xs text-green-400 border border-slate-700">
+                    <i class="fas fa-paste mr-2"></i> Soporta Portapapeles
+                </div>
+            </div>
+
+            <!-- Preview (Hidden initially) -->
+            <div id="previewContainer" class="hidden flex flex-col items-center justify-center">
+                <img id="imagePreview" class="max-h-64 rounded-lg shadow-lg border border-slate-700 object-contain" alt="Preview">
+                <button id="resetBtn" class="mt-4 text-xs text-red-400 hover:text-red-300 underline z-10 relative">Analizar otra</button>
+            </div>
+        </div>
+
+        <!-- Results Panel (Hidden initially) -->
+        <div id="resultsPanel" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+            
+            <!-- Width x Height -->
+            <div class="result-card p-4 rounded-xl border border-slate-700 shadow-lg text-center">
+                <div class="text-slate-500 text-xs uppercase tracking-wider mb-1">Dimensiones</div>
+                <div class="text-2xl font-bold text-white">
+                    <span id="resWidth">0</span> <span class="text-slate-600 text-lg">x</span> <span id="resHeight">0</span>
+                    <span class="text-xs text-slate-500 ml-1">px</span>
+                </div>
+            </div>
+
+            <!-- Aspect Ratio -->
+            <div class="result-card p-4 rounded-xl border border-slate-700 shadow-lg text-center">
+                <div class="text-slate-500 text-xs uppercase tracking-wider mb-1">Ratio Exacto</div>
+                <div class="text-2xl font-bold text-green-400" id="resRatio">
+                    -: -
+                </div>
+            </div>
+
+            <!-- Decimal Ratio -->
+            <div class="result-card p-4 rounded-xl border border-slate-700 shadow-lg text-center">
+                <div class="text-slate-500 text-xs uppercase tracking-wider mb-1">Multiplicador</div>
+                <div class="text-2xl font-bold text-blue-400" id="resDecimal">
+                    0.00
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Additional Info -->
+        <div id="fileInfo" class="hidden mt-4 text-center text-xs text-slate-500 font-mono">
+            <span id="fileName">nombre_archivo.jpg</span> • <span id="fileSize">0 MB</span>
+        </div>
+
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadPrompt = document.getElementById('uploadPrompt');
+        const previewContainer = document.getElementById('previewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const resultsPanel = document.getElementById('resultsPanel');
+        const resetBtn = document.getElementById('resetBtn');
+        const fileInfo = document.getElementById('fileInfo');
+
+        // Utils: Greatest Common Divisor
+        const gcd = (a, b) => {
+            return b === 0 ? a : gcd(b, a % b);
+        };
+
+        const formatBytes = (bytes, decimals = 2) => {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        };
+
+        const processImage = (file) => {
+            if (!file.type.startsWith('image/')) return;
+
+            const reader = new FileReader();
+            
+            reader.onload = (e) => {
+                const img = new Image();
+                img.src = e.target.result;
+                
+                img.onload = () => {
+                    const w = img.naturalWidth;
+                    const h = img.naturalHeight;
+                    const divisor = gcd(w, h);
+                    
+                    // Update UI
+                    imagePreview.src = e.target.result;
+                    
+                    // Dimensions
+                    document.getElementById('resWidth').textContent = w;
+                    document.getElementById('resHeight').textContent = h;
+                    
+                    // Ratio (e.g., 16:9)
+                    document.getElementById('resRatio').textContent = `${w/divisor}:${h/divisor}`;
+                    
+                    // Decimal
+                    document.getElementById('resDecimal').textContent = (w/h).toFixed(3);
+
+                    // File Info
+                    document.getElementById('fileName').textContent = file.name || "Imagen Pegada";
+                    document.getElementById('fileSize').textContent = formatBytes(file.size);
+
+                    // Toggle Visibility
+                    uploadPrompt.classList.add('hidden');
+                    previewContainer.classList.remove('hidden');
+                    resultsPanel.classList.remove('hidden');
+                    resultsPanel.classList.add('grid');
+                    fileInfo.classList.remove('hidden');
+                };
+            };
+            reader.readAsDataURL(file);
+        };
+
+        const resetApp = (e) => {
+            e.stopPropagation(); // Prevent file input trigger
+            e.preventDefault();
+            fileInput.value = '';
+            uploadPrompt.classList.remove('hidden');
+            previewContainer.classList.add('hidden');
+            resultsPanel.classList.add('hidden');
+            resultsPanel.classList.remove('grid');
+            fileInfo.classList.add('hidden');
+        };
+
+        // Event Listeners
+        
+        // 1. File Input Change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                processImage(e.target.files[0]);
+            }
+        });
+
+        // 2. Drag & Drop Visuals
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('active');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('active');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('active');
+            if (e.dataTransfer.files.length) {
+                processImage(e.dataTransfer.files[0]);
+            }
+        });
+
+        // 3. Global Paste Event (Clipboard)
+        window.addEventListener('paste', (e) => {
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            for (const item of items) {
+                if (item.type.indexOf('image') !== -1) {
+                    const file = item.getAsFile();
+                    processImage(file);
+                    break; 
+                }
+            }
+        });
+
+        // 4. Reset
+        resetBtn.addEventListener('click', resetApp);
+
+    </script>
+</body>
+</html>

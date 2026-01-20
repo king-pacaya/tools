@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="shortcut icon" href="favicon.png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      font-family: 'Montserrat', sans-serif;
+      box-sizing: border-box;
+      outline: none;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    #word-display {
+      font-family: 'Roboto Mono', monospace;
+      font-weight: 700;
+    }
+    .pivot {
+      color: #ef4444; /* Rojo */
+    }
+    #word-container {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+    }
+    #reader-screen.paused #word-display {
+      opacity: 0.4;
+    }
+  </style>
+  <title>Lector Rápido (RSVP) v4</title>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen">
+
+  <div class="container mx-auto p-4 max-w-2xl">
+    <div id="setup-screen">
+      <div class="bg-gray-800 p-8 rounded-xl shadow-2xl space-y-6">
+        <h1 class="text-3xl font-bold text-center">Lector Rápido <span class="text-red-500">RSVP</span></h1>
+        <div>
+          <label for="text-input" class="block mb-2 text-sm font-medium text-gray-300">Pega tu texto aquí:</label>
+          <textarea id="text-input" rows="8" class="w-full p-4 bg-gray-700 border border-gray-600 rounded-lg focus:ring-red-500 focus:border-red-500" placeholder="Escribe o pega el texto que quieres leer..."></textarea>
+        </div>
+        <div>
+          <label for="wpm-input" class="block mb-2 text-sm font-medium text-gray-300">Palabras por minuto (WPM):</label>
+          <input type="number" id="wpm-input" value="300" min="25" step="25" class="w-full p-3 bg-gray-700 border border-gray-600 rounded-lg focus:ring-red-500 focus:border-red-500">
+        </div>
+        <button id="start-btn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg transition-colors duration-300 text-lg">
+          <i class="fas fa-play mr-2"></i>Empezar a Leer
+        </button>
+      </div>
+    </div>
+
+    <div id="reader-screen" class="hidden fixed inset-0 bg-gray-900">
+      <div id="word-container">
+          <div id="word-display" class="text-6xl md:text-8xl whitespace-nowrap"></div>
+      </div>
+
+      <div class="absolute top-5 left-5">
+         <button id="back-btn" class="text-gray-400 hover:text-white transition-colors duration-200" title="Volver (Esc)">
+            <i class="fas fa-arrow-left fa-2x"></i>
+        </button>
+      </div>
+      <div id="wpm-display" class="absolute top-6 right-6 text-2xl font-bold text-gray-500"></div>
+      <div class="absolute bottom-5 w-full text-center text-gray-600 text-sm">
+        [Esc] Salir | [Espacio] Pausar/Reanudar | [R] Reiniciar | [←] Más lento | [→] Más rápido
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const setupScreen = document.getElementById('setup-screen');
+    const readerScreen = document.getElementById('reader-screen');
+    const startBtn = document.getElementById('start-btn');
+    const backBtn = document.getElementById('back-btn');
+    const textInput = document.getElementById('text-input');
+    const wpmInput = document.getElementById('wpm-input');
+    const wordDisplay = document.getElementById('word-display');
+    const wpmDisplay = document.getElementById('wpm-display');
+
+    let words = [];
+    let currentIndex = 0;
+    let readingInterval = null;
+    let isPaused = false;
+    let currentWpm = 300;
+
+    function getPivotIndex(word) {
+      const length = word.replace(/[,.:;¡!¿?]/g, '').length;
+      if (length <= 1) return 0;
+      if (length <= 5) return 1;
+      if (length <= 9) return 2;
+      if (length <= 13) return 3;
+      return 4;
+    }
+
+    function showNextWord() {
+      if (currentIndex < words.length) {
+        const word = words[currentIndex];
+        const pivotIndex = getPivotIndex(word);
+        
+        const before = word.substring(0, pivotIndex);
+        const pivot = word.charAt(pivotIndex);
+        const after = word.substring(pivotIndex + 1);
+
+        wordDisplay.innerHTML = `<span>${before}</span><span class="pivot">${pivot}</span><span>${after}</span>`;
+
+        const offset = pivotIndex + 0.5;
+        wordDisplay.style.transform = `translateX(-${offset}ch) translateY(-50%)`;
+
+        currentIndex++;
+      } else {
+        stopReading(true);
+      }
+    }
+
+    function runInterval() {
+      if (readingInterval) clearInterval(readingInterval);
+      const delay = 60000 / currentWpm;
+      readingInterval = setInterval(showNextWord, delay);
+    }
+
+    function startReading() {
+      const text = textInput.value;
+      currentWpm = parseInt(wpmInput.value, 10);
+
+      if (!text.trim() || isNaN(currentWpm) || currentWpm < 1) {
+        alert("Por favor, introduce un texto y un valor de WPM válido.");
+        return;
+      }
+      
+      localStorage.setItem('userWPM', currentWpm);
+
+      words = text.trim().split(/\s+/).filter(word => word.length > 0);
+      currentIndex = 0;
+      isPaused = false;
+      
+      setupScreen.classList.add('hidden');
+      readerScreen.classList.remove('hidden', 'paused');
+      updateWpmDisplay();
+      
+      showNextWord();
+      runInterval();
+    }
+
+    function stopReading(finished = false) {
+      if (readingInterval) clearInterval(readingInterval);
+      readingInterval = null;
+      isPaused = false;
+      
+      if(finished) {
+          wordDisplay.style.transform = 'translateY(-50%)';
+          wordDisplay.innerHTML = `<span class="text-3xl text-green-500">¡Fin!</span>`;
+          setTimeout(() => {
+              readerScreen.classList.add('hidden');
+              setupScreen.classList.remove('hidden');
+          }, 2000);
+      } else {
+          readerScreen.classList.add('hidden');
+          setupScreen.classList.remove('hidden');
+      }
+    }
+    
+    function togglePause() {
+      if (!readingInterval && !isPaused) return;
+      isPaused = !isPaused;
+
+      if (isPaused) {
+        clearInterval(readingInterval);
+        readerScreen.classList.add('paused');
+      } else {
+        readerScreen.classList.remove('paused');
+        runInterval();
+      }
+    }
+    
+    function restartReading() {
+      if (words.length === 0) return;
+      currentIndex = 0;
+      isPaused = false;
+      readerScreen.classList.remove('paused');
+      showNextWord();
+      runInterval();
+    }
+    
+    function changeSpeed(amount) {
+      currentWpm = Math.max(25, currentWpm + amount);
+      wpmInput.value = currentWpm;
+      localStorage.setItem('userWPM', currentWpm);
+      updateWpmDisplay();
+      if (!isPaused && readingInterval) {
+        runInterval();
+      }
+    }
+
+    function updateWpmDisplay() {
+      wpmDisplay.textContent = `${currentWpm} WPM`;
+    }
+
+    function loadInitialSettings() {
+        const savedWPM = localStorage.getItem('userWPM');
+        if (savedWPM) {
+            currentWpm = parseInt(savedWPM, 10);
+            wpmInput.value = currentWpm;
+        }
+    }
+
+    startBtn.addEventListener('click', startReading);
+    backBtn.addEventListener('click', () => stopReading(false));
+    
+    // CAMBIO: Lógica de teclado actualizada para ambas pantallas
+    document.addEventListener('keydown', (e) => {
+      // Si la pantalla de lectura está activa
+      if (!readerScreen.classList.contains('hidden')) {
+        if (e.code !== 'F12' && e.code !== 'F5') e.preventDefault();
+        
+        switch(e.code) {
+          case 'Escape': // NUEVO: Salir con Escape
+            stopReading(false);
+            break;
+          case 'Space':
+            togglePause();
+            break;
+          case 'KeyR':
+            restartReading();
+            break;
+          case 'ArrowLeft':
+            changeSpeed(-25);
+            break;
+          case 'ArrowRight':
+            changeSpeed(25);
+            break;
+        }
+      } 
+      // Si la pantalla de configuración está activa
+      else {
+        // NUEVO: Iniciar con Enter (si no se está en el textarea)
+        if (e.code === 'Enter' && document.activeElement !== textInput) {
+          e.preventDefault();
+          startBtn.click(); // Simula un clic en el botón de empezar
+        }
+      }
+    });
+    
+    document.addEventListener('DOMContentLoaded', loadInitialSettings);
+  </script>
+</body>
+</html>

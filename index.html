@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="shortcut icon" href="favicon.svg">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>King's Ecosystem | Hub</title>
+  <style>
+    * { font-family: 'Montserrat', sans-serif; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    body { background-color: #0D0D0D; color: #F2F2F2; min-height: 100vh; margin: 0; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    
+    .hub-container { width: 100%; max-width: 1000px; }
+    
+    .header-section { margin-bottom: 4rem; text-align: center; }
+    .header-section h1 { font-weight: 900; font-size: 3.5rem; letter-spacing: -2px; italic; }
+    .header-section p { color: #64748B; font-weight: 600; text-transform: uppercase; letter-spacing: 4px; font-size: 0.7rem; margin-top: 0.5rem; }
+
+    .tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+
+    .tool-card { 
+      background: #161616; border: 1px solid #262626; border-radius: 1.5rem; padding: 2rem; 
+      display: flex; flex-direction: column; gap: 1.5rem; position: relative; overflow: hidden;
+      text-decoration: none; color: inherit;
+    }
+    
+    .tool-card:hover { border-color: #3B82F6; transform: translateY(-8px); background: #1A1A1A; box-shadow: 0 20px 40px -15px rgba(0,0,0,0.5); }
+    
+    .icon-box { 
+      width: 60px; height: 60px; border-radius: 1.2rem; display: flex; align-items: center; 
+      justify-content: center; font-size: 1.5rem; background: #262626; color: #F2F2F2;
+    }
+    .tool-card:hover .icon-box { background: #2563EB; color: #FFFFFF; transform: scale(1.1); }
+
+    .tool-info h3 { font-weight: 800; font-size: 1.2rem; margin-bottom: 0.5rem; }
+    .tool-info p { color: #94A3B8; font-size: 0.8rem; line-height: 1.6; font-weight: 500; }
+
+    .badge-pro { 
+      position: absolute; top: 1.5rem; right: 1.5rem; font-size: 10px; font-weight: 900; 
+      color: #3B82F6; text-transform: uppercase; letter-spacing: 1px; 
+    }
+
+    /* Colores personalizados para cada herramienta en el hover */
+    .card-task:hover { border-color: #2563EB; }
+    .card-lyric:hover { border-color: #A855F7; }
+    .card-rsvp:hover { border-color: #EF4444; }
+    .card-ratio:hover { border-color: #22C55E; }
+    .card-square:hover { border-color: #F2F2F2; }
+
+    @media (max-width: 640px) {
+      .header-section h1 { font-size: 2.5rem; }
+      body { padding: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hub-container">
+    <header class="header-section">
+      <h1 class="italic">KING'S <span class="text-blue-600">ECOSYSTEM</span></h1>
+      <p>Herramientas de ingeniería por Kraut</p>
+    </header>
+
+    <div class="tool-grid">
+      
+      <a href="todo.html" class="tool-card card-task">
+        <span class="badge-pro">Active</span>
+        <div class="icon-box"><i class="fas fa-list-check"></i></div>
+        <div class="tool-info">
+          <h3>ProTask</h3>
+          <p>Gestión de tareas con memoria, intervalos inteligentes y portabilidad total de datos JSON.</p>
+        </div>
+      </a>
+
+      <a href="lyric.html" class="tool-card card-lyric">
+        <span class="badge-pro">Studio</span>
+        <div class="icon-box"><i class="fas fa-music"></i></div>
+        <div class="tool-info">
+          <h3>Lyric Sync</h3>
+          <p>Sincronización de letras en tiempo real con Dynamic Island integrada y exportación .txt.</p>
+        </div>
+      </a>
+
+      <a href="rsvp.html" class="tool-card card-rsvp">
+        <span class="badge-pro">Speed</span>
+        <div class="icon-box"><i class="fas fa-bolt"></i></div>
+        <div class="tool-info">
+          <h3>RSVP Reader</h3>
+          <p>Lector de alta velocidad con enfoque en punto pivote para absorber información al instante.</p>
+        </div>
+      </a>
+
+      <a href="ratio.html" class="tool-card card-ratio">
+        <span class="badge-pro">Graphic</span>
+        <div class="icon-box"><i class="fas fa-expand"></i></div>
+        <div class="tool-info">
+          <h3>Ratio Analyzer</h3>
+          <p>Análisis preciso de dimensiones, proporciones y multiplicadores de imagen vía drag & drop.</p>
+        </div>
+      </a>
+
+      <a href="square.html" class="tool-card card-square">
+        <span class="badge-pro">Tool</span>
+        <div class="icon-box"><i class="fas fa-vector-square"></i></div>
+        <div class="tool-info">
+          <h3>Square Gen</h3>
+          <p>Generador de placeholders y dimensiones personalizadas con presets para redes sociales.</p>
+        </div>
+      </a>
+
+    </div>
+
+    <footer class="mt-20 text-center">
+      <p class="text-[10px] font-black text-gray-700 uppercase tracking-[0.5em]">
+        © 2026 Kraut Engineering • Built for Excellence
+      </p>
+    </footer>
+  </div>
+
+</body>
+</html>
